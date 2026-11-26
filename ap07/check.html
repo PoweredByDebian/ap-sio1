@@ -503,12 +503,15 @@ function cRoute(m, rname, net, mask, hop) {
   return [label, hasRoute(d, net, mask, hop), `${rname} ne connaît pas de route vers ${net} : Config › Routing › Static, Network ${net}, Mask ${mask}, Next Hop ${hop}, puis Add.`];
 }
 const maskLen = m => m.split('.').reduce((n, o) => n + (+o).toString(2).split('1').length - 1, 0);
+const WPA2 = '4';
 function cWifiAp(m, name, ssid, label) {
   const [d, why] = need(m, name);
   if (!d) return [label, false, why];
   const w = d.wifi;
   if (!w || w.ssid !== ssid) return [label, false, `${name} diffuse ${w ? `« ${w.ssid} »` : 'rien'} : Config › Port 1, SSID ${ssid}.`];
+  /* AUTHEN_TYPE 4 = WPA2-PSK (relevé sur le fichier de fls, Packet Tracer 8.2.2, 2026-11-26) */
   if (w.auth === '0' || !w.auth) return [label, false, `${name} n'est pas protégé : Config › Port 1, Authentication WPA2-PSK et la clé.`];
+  if (w.auth !== WPA2) return [label, false, `${name} n'est pas en WPA2-PSK : Config › Port 1, Authentication WPA2-PSK.`];
   return [label, true];
 }
 function cWifiClient(m, name, apName, label) {
@@ -524,7 +527,8 @@ function cWifiClient(m, name, apName, label) {
 function cModule(m, name, mod) {
   const label = `${name} : carte Wi-Fi ${mod}`, [d, why] = need(m, name);
   if (!d) return [label, false, why];
-  return [label, d.modules.includes(mod), `${name} n'a pas la carte ${mod} : onglet Physical, éteins le portable, enlève la carte réseau, glisse la ${mod}, rallume.`];
+  /* Packet Tracer range la carte sous un nom de modèle complet : « Linksys-WPC300N » (fichier de fls, 2026-11-26) */
+  return [label, d.modules.some(x => x === mod || x.endsWith('-' + mod)), `${name} n'a pas la carte ${mod} : onglet Physical, éteins le portable, enlève la carte réseau, glisse la ${mod}, rallume.`];
 }
 function all(label, list) { const bad = list.find(r => !r[1]); return bad ? [label, false, bad[2]] : [label, true]; }
 
